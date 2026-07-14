@@ -2,7 +2,12 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ranking de Vendas">
+<meta name="theme-color" content="#111118">
 <title>Gerador de Ranking de Vendas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Poppins:wght@400;600;700;800&family=Montserrat:wght@500;700;800&family=Nunito:wght@600;800&family=Bebas+Neue&family=Pacifico&family=Caveat:wght@700&family=Permanent+Marker&family=Comfortaa:wght@600;700&display=swap" rel="stylesheet">
@@ -17,6 +22,10 @@
     --muted:#9797a8;
   }
   *{box-sizing:border-box;}
+  html{
+    overflow-x:hidden;
+    -webkit-text-size-adjust:100%;
+  }
   body{
     margin:0;
     font-family:'Poppins',sans-serif;
@@ -24,7 +33,15 @@
     color:var(--text-light);
     display:flex;
     min-height:100vh;
+    min-height:100dvh;
+    overflow-x:hidden;
+    overscroll-behavior-y:contain;
+    -webkit-tap-highlight-color:transparent;
   }
+  button, .upload-btn, input, select, [contenteditable]{
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{touch-action:manipulation;}
   /* ---------- SIDEBAR ---------- */
   #sidebar{
     width:360px;
@@ -542,6 +559,8 @@
   #fileInputHidden, #bgFileInputHidden{display:none;}
 
   /* ---------- RESPONSIVE / MOBILE ---------- */
+  #mobileActionBar{display:none;}
+
   @media (max-width: 900px){
     body{flex-direction:column;}
     #sidebar{
@@ -552,20 +571,40 @@
       border-bottom:1px solid #2c2d3a;
       order:2;
       padding:16px;
+      padding-bottom:calc(90px + env(safe-area-inset-bottom));
     }
     #main{
       order:1;
-      padding:18px 12px;
+      padding:18px 12px 24px;
       width:100%;
     }
     .row2{flex-wrap:wrap;}
-    .modalBox{width:92vw;max-width:380px;padding:16px;}
+    .modalBox{width:92vw;max-width:380px;padding:16px;max-height:88vh;overflow-y:auto;}
     #cropCanvas{width:100%;height:auto;max-width:260px;}
+
+    /* sticky bottom action bar, like a native app's primary action */
+    #mobileActionBar{
+      display:block;
+      position:fixed;
+      left:0;right:0;bottom:0;
+      z-index:50;
+      background:linear-gradient(180deg, rgba(17,17,24,0), var(--panel-bg) 22%);
+      padding:18px 14px calc(14px + env(safe-area-inset-bottom));
+    }
+    #mobileActionBar .btn{margin-bottom:0;box-shadow:0 6px 18px rgba(0,0,0,.45);}
   }
   @media (max-width: 480px){
     #sidebar h1{font-size:16px;}
-    #sidebar{padding:12px;}
+    #sidebar{padding:12px;padding-bottom:calc(90px + env(safe-area-inset-bottom));}
     .section{padding:12px 12px 14px;}
+  }
+
+  /* buttons/inputs: bigger touch targets on touch devices */
+  @media (hover:none) and (pointer:coarse){
+    .btn{padding:14px;font-size:14.5px;}
+    .upload-btn{padding:12px;font-size:13.5px;}
+    .field input[type=text], .field select{padding:11px 12px;font-size:16px;}
+    input[type=color]{width:44px;height:40px;}
   }
 </style>
 </head>
@@ -689,6 +728,10 @@
     </div>
   </div>
   </div>
+</div>
+
+<div id="mobileActionBar">
+  <button class="btn btn-primary" id="exportBtnMobile">⬇️ Gerar imagem PNG</button>
 </div>
 
 <input type="file" id="fileInputHidden" accept="image/*">
@@ -990,9 +1033,9 @@ document.getElementById("resetBtn").onclick = ()=>{
 };
 
 /* ============ EXPORT PNG ============ */
-document.getElementById("exportBtn").onclick = ()=>{
-  const btn = document.getElementById("exportBtn");
-  btn.textContent = "Gerando...";
+function runExport(btn){
+  const originalLabel = btn.textContent;
+  document.querySelectorAll('#exportBtn, #exportBtnMobile').forEach(b=> b.textContent = "Gerando...");
   // capture at full, unscaled resolution regardless of the responsive
   // on-screen zoom applied for small screens
   const prevTransform = posterWrap.style.transform;
@@ -1003,12 +1046,14 @@ document.getElementById("exportBtn").onclick = ()=>{
     link.download = "ranking-vendas.png";
     link.href = canvas.toDataURL("image/png");
     link.click();
-    btn.textContent = "⬇️ Gerar imagem PNG";
+    document.querySelectorAll('#exportBtn, #exportBtnMobile').forEach(b=> b.textContent = "⬇️ Gerar imagem PNG");
   }).catch(()=>{
     posterWrap.style.transform = prevTransform;
-    btn.textContent = "⬇️ Gerar imagem PNG";
+    document.querySelectorAll('#exportBtn, #exportBtnMobile').forEach(b=> b.textContent = "⬇️ Gerar imagem PNG");
   });
-};
+}
+document.getElementById("exportBtn").onclick = (e)=> runExport(e.currentTarget);
+document.getElementById("exportBtnMobile").onclick = (e)=> runExport(e.currentTarget);
 
 /* ============ CROP MODAL ============ */
 const fileInput = document.getElementById("fileInputHidden");
@@ -1128,22 +1173,43 @@ const posterScaleOuter = document.getElementById("posterScaleOuter");
 const POSTER_W = 600, POSTER_H = 850;
 
 function applyResponsiveScale(){
-  const available = posterScaleOuter.parentElement.clientWidth - 8;
+  const container = posterScaleOuter.parentElement;
+  const available = container.clientWidth - 8;
+  // guard: if the container isn't laid out yet (0 width), try again shortly
+  // instead of freezing the poster at scale 1 and causing horizontal overflow
+  if(available <= 0){
+    requestAnimationFrame(applyResponsiveScale);
+    return;
+  }
   const scale = Math.min(1, available / POSTER_W);
   posterWrap.style.transform = `scale(${scale})`;
   posterWrap.style.transformOrigin = "top center";
   posterScaleOuter.style.width = (POSTER_W*scale) + "px";
   posterScaleOuter.style.height = (POSTER_H*scale) + "px";
 }
+
+// re-run on every signal that could change available width, so the poster
+// never gets stuck overflowing the screen on a real device
 window.addEventListener("resize", applyResponsiveScale);
+window.addEventListener("orientationchange", ()=> setTimeout(applyResponsiveScale, 120));
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize", applyResponsiveScale);
+}
+if(window.ResizeObserver){
+  new ResizeObserver(applyResponsiveScale).observe(document.getElementById("main"));
+}
+document.fonts && document.fonts.ready && document.fonts.ready.then(applyResponsiveScale);
 
 /* ============ INIT ============ */
+applyResponsiveScale(); // run immediately, don't wait on IndexedDB
 (async function init(){
   await openDB();
   const saved = await loadState();
   if(saved) state = saved;
   render();
   applyResponsiveScale();
+  requestAnimationFrame(applyResponsiveScale);
+  setTimeout(applyResponsiveScale, 300);
 })();
 </script>
 </body>
