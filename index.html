@@ -20,6 +20,10 @@
     --accent2:#f0a500;
     --text-light:#f4f4f7;
     --muted:#9797a8;
+    /* how much to shrink the 600x850 poster so it always fits the screen,
+       recalculated live by the browser as the viewport width changes;
+       360px sidebar + ~80px of surrounding padding/margins on desktop */
+    --poster-scale: min(1, calc((100vw - 440px) / 600px));
   }
   *{box-sizing:border-box;}
   html{
@@ -164,15 +168,24 @@
     min-width:0;
   }
   #posterScaleOuter{
-    /* height collapses to the visually-scaled poster size so the layout
-       doesn't leave blank space below it when #posterWrap is scaled down */
+    /* width/height collapse to the visually-scaled poster size (via the
+       --poster-scale variable below) so the layout doesn't leave blank
+       space when #posterWrap is scaled down for small screens */
     display:flex;
     justify-content:center;
+    width:calc(600px * var(--poster-scale, 1));
+    height:calc(850px * var(--poster-scale, 1));
   }
   #posterWrap{
     box-shadow:0 30px 60px rgba(0,0,0,.5);
     border-radius:34px;
     overflow:hidden;
+    /* CSS-only responsive scale: guarantees the poster always fits the
+       screen even if JavaScript fails to run for any reason (cache,
+       error, slow network, etc). JS may refine this further, but the
+       page must never overflow horizontally with JS disabled/broken. */
+    transform:scale(var(--poster-scale, 1));
+    transform-origin:top center;
   }
   #poster{
     width:600px;
@@ -562,6 +575,11 @@
   #mobileActionBar{display:none;}
 
   @media (max-width: 900px){
+    :root{
+      /* sidebar stacks below the poster here, so the full viewport width
+         (minus #main's own horizontal padding) is available */
+      --poster-scale: min(1, calc((100vw - 32px) / 600px));
+    }
     body{flex-direction:column;}
     #sidebar{
       width:100%;
