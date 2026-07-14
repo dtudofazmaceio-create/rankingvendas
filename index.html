@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Ranking de Vendas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Poppins:wght@400;600;700;800&family=Montserrat:wght@500;700;800&family=Nunito:wght@600;800&family=Bebas+Neue&family=Pacifico&family=Caveat:wght@700&family=Permanent+Marker&family=Comfortaa:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --panel-bg:#1b1c26;
+    --panel-bg2:#242531;
+    --accent:#e91e8c;
+    --accent2:#f0a500;
+    --text-light:#f4f4f7;
+    --muted:#9797a8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    background:#111118;
+    color:var(--text-light);
+    display:flex;
+    min-height:100vh;
+  }
+  /* ---------- SIDEBAR ---------- */
+  #sidebar{
+    width:360px;
+    min-width:360px;
+    background:var(--panel-bg);
+    padding:22px;
+    overflow-y:auto;
+    max-height:100vh;
+    border-right:1px solid #2c2d3a;
+  }
+  #sidebar h1{
+    font-size:18px;
+    margin:0 0 4px;
+  }
+  #sidebar p.sub{
+    color:var(--muted);
+    font-size:12.5px;
+    margin:0 0 18px;
+  }
+  .section{
+    background:var(--panel-bg2);
+    border-radius:12px;
+    padding:14px 14px 16px;
+    margin-bottom:14px;
+  }
+  .section h2{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--muted);
+    margin:0 0 10px;
+  }
+  .field{margin-bottom:10px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+  .field input[type=text], .field select{
+    width:100%;
+    padding:8px 10px;
+    border-radius:8px;
+    border:1px solid #3a3b4a;
+    background:#15151d;
+    color:var(--text-light);
+    font-family:inherit;
+    font-size:13px;
+  }
+  .row2{display:flex;gap:8px;}
+  .row2 > div{flex:1;}
+  .rank-block{
+    border:1px solid #34354420;
+    border-left:4px solid var(--rk-color,#e91e8c);
+    border-radius:10px;
+    padding:10px;
+    margin-bottom:12px;
+    background:#1f202c;
+  }
+  .rank-block h3{
+    font-size:12.5px;
+    margin:0 0 8px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .rank-block h3 .dot{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--rk-color,#e91e8c);
+    display:inline-block;
+  }
+  .upload-btn{
+    width:100%;
+    padding:9px;
+    border-radius:8px;
+    border:1px dashed #4a4b5c;
+    background:#15151d;
+    color:var(--text-light);
+    cursor:pointer;
+    font-size:12.5px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+  }
+  .upload-btn:hover{border-color:var(--accent);}
+  input[type=color]{
+    width:38px;height:32px;border:none;border-radius:6px;background:none;cursor:pointer;padding:0;
+  }
+  .btn{
+    width:100%;
+    padding:11px;
+    border-radius:9px;
+    border:none;
+    font-weight:700;
+    font-size:13.5px;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,#f0a500,#e91e8c);
+    color:#fff;
+    margin-bottom:8px;
+  }
+  .btn-secondary{
+    background:#2a2b38;
+    color:var(--text-light);
+    border:1px solid #3a3b4a;
+  }
+  .hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;}
+
+  /* ---------- MAIN / PREVIEW ---------- */
+  #main{
+    flex:1;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:36px 20px;
+    overflow:auto;
+    min-width:0;
+  }
+  #posterScaleOuter{
+    /* height collapses to the visually-scaled poster size so the layout
+       doesn't leave blank space below it when #posterWrap is scaled down */
+    display:flex;
+    justify-content:center;
+  }
+  #posterWrap{
+    box-shadow:0 30px 60px rgba(0,0,0,.5);
+    border-radius:34px;
+    overflow:hidden;
+  }
+  #poster{
+    width:600px;
+    height:850px;
+    position:relative;
+    padding:14px;
+    background:
+      linear-gradient(155deg,#ff2e94 0%,#ff67ae 18%,#ffd9ea 32%,#fdf6ea 48%,#fbe4b0 62%,#f3b23e 78%,#ffd77a 100%);
+  }
+  #poster::before{
+    /* thin gold ring between outer gradient and inner card */
+    content:"";
+    position:absolute;
+    inset:8px;
+    border-radius:26px;
+    border:2px solid rgba(255,255,255,.55);
+    pointer-events:none;
+    z-index:5;
+  }
+  #posterInner{
+    width:100%;
+    height:100%;
+    background:#fdf9f2;
+    border-radius:22px;
+    position:relative;
+    overflow:hidden;
+    padding:28px 34px 22px;
+    display:flex;
+    flex-direction:column;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);
+  }
+  /* confetti dots */
+  #posterInner::before, #posterInner::after{
+    content:"";
+    position:absolute;
+    width:140px;height:230px;
+    background-image:radial-gradient(circle,#f0a500 3px,transparent 3.5px);
+    background-size:20px 20px;
+    opacity:.45;
+    z-index:0;
+  }
+  #posterInner::before{top:4px;left:-14px;}
+  #posterInner::after{bottom:0px;right:-14px;background-image:radial-gradient(circle,#e91e8c 3px,transparent 3.5px);}
+
+  /* user-uploaded background image layer: sits above the confetti dots
+     but below every decorative element and the ranking content */
+  #bgImageLayer{
+    position:absolute;
+    inset:0;
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+    opacity:.65;
+    z-index:0;
+    pointer-events:none;
+  }
+
+  /* ---- decorative corner / edge art ----
+     IMPORTANT: html2canvas (used by the export button) does NOT support
+     <svg> elements NOR the CSS clip-path property (verified). Every shape
+     below is built only from: rectangles, border-radius circles/arcs,
+     gradients, box-shadow and border-triangles - all fully supported. */
+  .decor{position:absolute;pointer-events:none;z-index:0;}
+
+  /* reusable "sparkle" star = two squares rotated 45° over each other */
+  .sparkle .sq{position:absolute;inset:0;}
+  .sparkle .sq.b{transform:rotate(45deg);}
+
+  /* dot clusters made from a repeating radial-gradient (no SVG needed) */
+  .dotCluster{
+    background-image:radial-gradient(circle, var(--dot-color,#e91e8c) 2.6px, transparent 3px);
+    background-size:16px 16px;
+  }
+  .decor-dots-tl{top:198px;left:8px;width:64px;height:42px;opacity:.55;--dot-color:#e91e8c;z-index:1;}
+  .decor-dots-br{top:585px;right:10px;width:70px;height:38px;opacity:.5;--dot-color:#ff3d9a;z-index:1;}
+
+  /* ribbon swirl loops top corners: rounded border arcs (no clip-path used) */
+  .decor-ribbon-tl{top:14px;left:14px;width:120px;height:110px;}
+  .decor-ribbon-tr{top:14px;right:14px;width:120px;height:110px;transform:scaleX(-1);}
+  .loopArc{
+    position:absolute;
+    border-radius:50%;
+    border-style:solid;
+    border-color:transparent;
+  }
+  .loopArc.gold{
+    top:0;left:0;width:76px;height:76px;
+    border-width:13px;
+    border-top-color:#f0a500;
+    border-right-color:#f0a500;
+    transform:rotate(30deg);
+  }
+  .loopArc.pink{
+    top:20px;left:6px;width:46px;height:46px;
+    border-width:10px;
+    border-top-color:#ff3d9a;
+    border-left-color:#ff3d9a;
+    transform:rotate(-25deg);
+  }
+  /* small ribbon flag hanging from the loop: rectangle + border-triangle point */
+  .loopFlag{position:absolute;top:64px;left:2px;width:26px;display:flex;flex-direction:column;align-items:center;}
+  .loopFlag .flagBody{width:26px;height:20px;background:#c8115f;}
+  .loopFlag .flagPoint{width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:12px solid #c8115f;}
+
+  /* pink flag accents poking out from side edges (border-triangle, no clip-path) */
+  .decor-flag-left, .decor-flag-right{
+    top:300px;width:0;height:0;
+    border-top:17px solid transparent;
+    border-bottom:17px solid transparent;
+  }
+  .decor-flag-left{left:-20px;border-right:38px solid #ff3d9a;}
+  .decor-flag-right{right:-20px;border-left:38px solid #ff3d9a;}
+
+  /* mini scattered stars (sparkle squares) */
+  .decor-star-mini .sq{background:#f0a500;}
+
+  /* leaf / flower illustration bottom-left, built from petal divs (border-radius only) */
+  .decor-leaf-bl{bottom:150px;left:2px;width:60px;height:200px;}
+  .leafStem{
+    position:absolute;left:26px;top:10px;width:3px;height:180px;
+    background:#ff9fc9;opacity:.6;border-radius:2px;
+  }
+  .petal{
+    position:absolute;width:34px;height:34px;
+    background:#ff3d9a;opacity:.55;
+    border-radius:0% 100% 0% 100%;
+  }
+  .petal.p1{top:8px;left:2px;transform:rotate(20deg);background:#ff9fc9;opacity:.6;}
+  .petal.p2{top:60px;left:16px;transform:rotate(-25deg);}
+  .petal.p3{top:112px;left:0px;transform:rotate(15deg);background:#ffd0e4;opacity:.65;}
+  .leafDot{position:absolute;border-radius:50%;}
+  .leafDot.d1{top:170px;left:10px;width:6px;height:6px;background:#f0a500;opacity:.7;}
+  .leafDot.d2{top:186px;left:28px;width:6px;height:6px;background:#ff3d9a;opacity:.7;}
+  .leafDot.d3{top:196px;left:4px;width:4px;height:4px;background:#f0a500;opacity:.6;}
+
+  .titleBlock{text-align:center;position:relative;z-index:2;}
+  .mainTitle{
+    font-weight:800;
+    font-size:26px;
+    color:#1a1a4d;
+    letter-spacing:.01em;
+    margin:2px 0 10px;
+    outline:none;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+  }
+  .mainTitle .tStar{
+    position:relative;
+    display:inline-block;
+    width:16px;height:16px;
+    flex-shrink:0;
+    filter:drop-shadow(0 1px 1px rgba(0,0,0,.2));
+  }
+  .mainTitle .tStar .sq{background:#f0a500;}
+  .banner{
+    position:relative;
+    display:inline-block;
+    background:linear-gradient(180deg,#ff5aa8,#e6197a);
+    color:#fff;
+    font-weight:800;
+    font-size:23px;
+    padding:9px 40px;
+    border-radius:6px;
+    margin:0 26px 10px;
+    outline:none;
+    box-shadow:0 6px 0 rgba(150,10,80,.25);
+    z-index:2;
+  }
+  .bannerWrap{position:relative;display:flex;align-items:center;justify-content:center;}
+  /* ribbon end flags built with border-triangles (no clip-path) */
+  .bannerFlagL, .bannerFlagR{
+    position:absolute;top:5px;
+    width:0;height:0;
+    border-top:17px solid transparent;
+    border-bottom:17px solid transparent;
+    z-index:1;
+  }
+  .bannerFlagL{left:2px;border-right:14px solid #c8115f;}
+  .bannerFlagR{right:2px;border-left:14px solid #c8115f;}
+  .yearPill{
+    display:inline-block;
+    background:linear-gradient(180deg,#ffdd80,#e89a12);
+    color:#5b3b00;
+    font-weight:800;
+    font-size:26px;
+    padding:8px 32px;
+    border-radius:24px;
+    outline:none;
+    box-shadow:0 3px 0 rgba(150,95,0,.3), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+
+  .ranks{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-evenly;
+    margin-top:12px;
+    position:relative;
+    z-index:2;
+  }
+  .rankRow{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .medal{
+    width:66px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    flex-shrink:0;
+    position:relative;
+  }
+  .medal .circle{
+    width:58px;height:58px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:22px;color:#fff;
+    border:3px solid rgba(255,255,255,.7);
+    background:radial-gradient(circle at 35% 30%, var(--mc-light,#ffd76a), var(--mc-dark,#c9891a));
+    outline:none;
+    box-shadow:0 3px 6px rgba(0,0,0,.25);
+    position:relative;
+    z-index:2;
+  }
+  .ribbonTails{
+    position:relative;
+    width:46px;height:34px;
+    margin-top:-6px;
+    z-index:1;
+    display:flex;
+    justify-content:center;
+  }
+  .tailWrap{
+    position:absolute;
+    top:0;
+    width:16px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .tailWrap.l{left:4px;transform:rotate(-12deg);transform-origin:top center;}
+  .tailWrap.r{right:4px;transform:rotate(12deg);transform-origin:top center;}
+  .tailBody{width:16px;height:18px;background:var(--mc-dark,#c9891a);}
+  .tailWrap.l .tailBody{filter:brightness(.93);}
+  .tailPoint{
+    width:0;height:0;
+    border-left:8px solid transparent;
+    border-right:8px solid transparent;
+    border-top:11px solid var(--mc-dark,#c9891a);
+  }
+  .tailWrap.l .tailPoint{border-top-color:var(--mc-dark,#c9891a);filter:brightness(.93);}
+
+  .crownWrap{
+    position:absolute;
+    top:-28px;left:50%;
+    transform:translateX(-50%);
+    width:36px;height:24px;
+    z-index:3;
+    filter:drop-shadow(0 2px 1px rgba(0,0,0,.25));
+  }
+  .crownBand{
+    position:absolute;
+    left:0;right:0;bottom:0;
+    height:7px;
+    background:linear-gradient(180deg,#ffe27a,#d98e00);
+    border-radius:1px;
+  }
+  .crownPeak{
+    position:absolute;
+    bottom:7px;
+    width:0;height:0;
+    border-left:6px solid transparent;
+    border-right:6px solid transparent;
+  }
+  .crownPeak.left{left:0;border-bottom:11px solid #ffce54;}
+  .crownPeak.mid{left:12px;border-bottom:16px solid #f0a500;}
+  .crownPeak.right{right:0;border-bottom:11px solid #ffce54;}
+  .crownGem{
+    position:absolute;
+    width:5px;height:5px;
+    border-radius:50%;
+    box-shadow:0 1px 1px rgba(0,0,0,.3);
+  }
+  .crownGem.g1{left:3px;top:9px;background:#e83a5c;}
+  .crownGem.g2{left:50%;top:1px;transform:translateX(-50%);background:#2fa3ff;}
+  .crownGem.g3{right:3px;top:9px;background:#31c76a;}
+
+  .photoFrame{
+    width:120px;height:142px;
+    border-radius:16px;
+    border:4px solid var(--rk-color,#e91e8c);
+    overflow:hidden;
+    flex-shrink:0;
+    background:#eee;
+    cursor:pointer;
+    position:relative;
+    box-shadow:0 4px 10px rgba(0,0,0,.15);
+  }
+  .photoFrame img{width:100%;height:100%;object-fit:cover;display:block;}
+  .photoFrame .placeholder{
+    width:100%;height:100%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:#999;text-align:center;padding:6px;
+  }
+
+  .infoBar{
+    flex:1;
+    position:relative;
+    background:linear-gradient(120deg,var(--rk-light,#ffd76a) 0%,var(--rk-color,#e91e8c) 75%);
+    border-radius:14px 34px 34px 14px;
+    padding:10px 20px 10px 22px;
+    min-height:98px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    box-shadow:0 6px 14px rgba(0,0,0,.12);
+  }
+  .infoBar .starBadgeWrap{
+    position:absolute;
+    top:-15px;right:12px;
+    width:32px;height:32px;
+    z-index:4;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));
+  }
+  .infoBar .starBadgeWrap .sparkleOutline{position:absolute;inset:0;}
+  .infoBar .starBadgeWrap .sparkleOutline .sq{position:absolute;inset:0;background:#fff;border-radius:3px;}
+  .infoBar .starBadgeWrap .sparkleFill{position:absolute;inset:5px;}
+  .infoBar .starBadgeWrap .sparkleFill .sq{position:absolute;inset:0;border-radius:2px;}
+  .infoBar .name{
+    font-weight:800;
+    font-size:20px;
+    color:#3a1050;
+    margin-bottom:6px;
+    outline:none;
+  }
+  .infoBar .percentBox{
+    background:#fff;
+    border-radius:12px;
+    padding:0px 16px;
+    display:inline-flex;
+    align-items:baseline;
+    gap:2px;
+    width:fit-content;
+    box-shadow:0 3px 0 rgba(0,0,0,.1);
+  }
+  .infoBar .percentBox .num{
+    font-size:34px;
+    font-weight:700;
+    color:var(--rk-color,#e91e8c);
+    outline:none;
+    min-width:16px;
+  }
+  .infoBar .percentBox .sign{
+    font-size:19px;
+    font-weight:700;
+    color:var(--rk-color,#e91e8c);
+  }
+
+  [contenteditable="true"]:hover{background:rgba(255,255,255,.35);border-radius:6px;}
+  [contenteditable="true"]:focus{background:rgba(255,255,255,.55);border-radius:6px;}
+
+  /* ---------- MODAL (crop) ---------- */
+  .modalOverlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.7);
+    display:none;align-items:center;justify-content:center;z-index:100;
+  }
+  .modalOverlay.open{display:flex;}
+  .modalBox{
+    background:#1b1c26;border-radius:16px;padding:22px;width:380px;
+  }
+  .modalBox h3{margin:0 0 14px;font-size:15px;}
+  #cropCanvas{
+    display:block;margin:0 auto;border-radius:12px;background:#333;
+    cursor:grab;touch-action:none;
+  }
+  .sliderRow{margin-top:14px;}
+  .sliderRow label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;}
+  .sliderRow input[type=range]{width:100%;}
+  .modalBtns{display:flex;gap:8px;margin-top:16px;}
+  .modalBtns .btn{flex:1;}
+
+  #fileInputHidden, #bgFileInputHidden{display:none;}
+
+  /* ---------- RESPONSIVE / MOBILE ---------- */
+  @media (max-width: 900px){
+    body{flex-direction:column;}
+    #sidebar{
+      width:100%;
+      min-width:0;
+      max-height:none;
+      border-right:none;
+      border-bottom:1px solid #2c2d3a;
+      order:2;
+      padding:16px;
+    }
+    #main{
+      order:1;
+      padding:18px 12px;
+      width:100%;
+    }
+    .row2{flex-wrap:wrap;}
+    .modalBox{width:92vw;max-width:380px;padding:16px;}
+    #cropCanvas{width:100%;height:auto;max-width:260px;}
+  }
+  @media (max-width: 480px){
+    #sidebar h1{font-size:16px;}
+    #sidebar{padding:12px;}
+    .section{padding:12px 12px 14px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <h1>🏆 Ranking de Vendas</h1>
+  <p class="sub">Edite os textos direto no pôster, envie as fotos e exporte em PNG.</p>
+
+  <div class="section">
+    <h2>Textos principais</h2>
+    <div class="field">
+      <label>Fonte dos títulos</label>
+      <select id="fontTitle">
+        <option value="'Baloo 2',sans-serif">Baloo 2 (arredondada)</option>
+        <option value="'Fredoka',sans-serif">Fredoka</option>
+        <option value="'Poppins',sans-serif">Poppins</option>
+        <option value="'Montserrat',sans-serif">Montserrat</option>
+        <option value="'Nunito',sans-serif">Nunito</option>
+        <option value="'Bebas Neue',sans-serif">Bebas Neue</option>
+        <option value="'Comfortaa',sans-serif">Comfortaa</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Fonte dos números (%)</label>
+      <select id="fontNum">
+        <option value="'Caveat',cursive">Caveat (manuscrita)</option>
+        <option value="'Permanent Marker',cursive">Permanent Marker</option>
+        <option value="'Pacifico',cursive">Pacifico</option>
+        <option value="'Baloo 2',sans-serif">Baloo 2</option>
+        <option value="'Poppins',sans-serif">Poppins</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="section" id="rankSections"></div>
+
+  <div class="section">
+    <h2>Plano de fundo</h2>
+    <div class="field" style="margin-bottom:10px;">
+      <button class="upload-btn" id="bgUploadBtn">🖼️ Enviar imagem de fundo</button>
+    </div>
+    <div class="field" id="bgOpacityField" style="display:none;">
+      <label>Transparência do fundo <span id="bgOpacityVal">65%</span></label>
+      <input type="range" id="bgOpacitySlider" min="10" max="90" step="1" value="65" style="width:100%;">
+    </div>
+    <button class="btn btn-secondary" id="bgRemoveBtn" style="display:none;">Remover plano de fundo</button>
+    <p class="hint">A imagem enviada aparece atrás do conteúdo, com transparência, e também sai no PNG exportado.</p>
+  </div>
+
+  <div class="section">
+    <h2>Exportar</h2>
+    <button class="btn btn-primary" id="exportBtn">⬇️ Gerar imagem PNG</button>
+    <button class="btn btn-secondary" id="resetBtn">Restaurar modelo original</button>
+    <p class="hint">Suas edições e fotos ficam salvas automaticamente neste navegador (IndexedDB). Clique nos textos do pôster para editar diretamente, ou use os campos acima.</p>
+  </div>
+</div>
+
+<div id="main">
+  <div id="posterScaleOuter">
+    <div id="posterWrap">
+      <div id="poster">
+        <div id="posterInner">
+          <div id="bgImageLayer"></div>
+
+        <!-- decorative corner ribbon swirls (pure CSS arcs) -->
+        <div class="decor decor-ribbon-tl">
+          <div class="loopArc gold"></div>
+          <div class="loopArc pink"></div>
+          <div class="loopFlag"><div class="flagBody"></div><div class="flagPoint"></div></div>
+        </div>
+        <div class="decor decor-ribbon-tr">
+          <div class="loopArc gold"></div>
+          <div class="loopArc pink"></div>
+          <div class="loopFlag"><div class="flagBody"></div><div class="flagPoint"></div></div>
+        </div>
+
+        <!-- pink flag accents on side edges -->
+        <div class="decor decor-flag-left"></div>
+        <div class="decor decor-flag-right"></div>
+
+        <!-- dot clusters -->
+        <div class="decor decor-dots-tl dotCluster"></div>
+        <div class="decor decor-dots-br dotCluster"></div>
+
+        <!-- leaf illustration bottom left -->
+        <div class="decor decor-leaf-bl">
+          <div class="leafStem"></div>
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="leafDot d1"></div>
+          <div class="leafDot d2"></div>
+          <div class="leafDot d3"></div>
+        </div>
+
+        <!-- tiny scattered stars (sparkle = two rotated squares) -->
+        <div class="decor decor-star-mini sparkle" style="top:16px;right:70px;width:14px;height:14px;">
+          <div class="sq a"></div><div class="sq b"></div>
+        </div>
+        <div class="decor decor-star-mini sparkle" style="top:70px;left:18px;width:10px;height:10px;">
+          <div class="sq a" style="background:#ff3d9a"></div><div class="sq b" style="background:#ff3d9a"></div>
+        </div>
+        <div class="decor decor-star-mini sparkle" style="bottom:80px;right:26px;width:12px;height:12px;">
+          <div class="sq a"></div><div class="sq b"></div>
+        </div>
+
+        <div class="titleBlock">
+          <div class="mainTitle"><span class="tStar sparkle"><span class="sq a"></span><span class="sq b"></span></span><span class="titleText" contenteditable="true" data-key="title">CRESCIMENTO EM VENDAS</span><span class="tStar sparkle"><span class="sq a"></span><span class="sq b"></span></span></div>
+          <div class="bannerWrap">
+            <div class="bannerFlagL"></div>
+            <div class="banner" contenteditable="true" data-key="banner">2º TRIMESTRE</div>
+            <div class="bannerFlagR"></div>
+          </div>
+          <br>
+          <div class="yearPill" contenteditable="true" data-key="year">2026</div>
+        </div>
+
+        <div class="ranks" id="ranksContainer"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+<input type="file" id="fileInputHidden" accept="image/*">
+<input type="file" id="bgFileInputHidden" accept="image/*">
+
+<div class="modalOverlay" id="cropModal">
+  <div class="modalBox">
+    <h3>Ajustar foto</h3>
+    <canvas id="cropCanvas" width="260" height="308"></canvas>
+    <div class="sliderRow">
+      <label>Zoom <span id="zoomVal">1.0x</span></label>
+      <input type="range" id="zoomSlider" min="1" max="3" step="0.01" value="1">
+    </div>
+    <div class="sliderRow">
+      <label>Brilho <span id="brightVal">100%</span></label>
+      <input type="range" id="brightSlider" min="50" max="150" step="1" value="100">
+    </div>
+    <div class="sliderRow">
+      <label>Contraste <span id="contrastVal">100%</span></label>
+      <input type="range" id="contrastSlider" min="50" max="150" step="1" value="100">
+    </div>
+    <div class="sliderRow">
+      <label>Saturação <span id="satVal">100%</span></label>
+      <input type="range" id="satSlider" min="0" max="200" step="1" value="100">
+    </div>
+    <div class="modalBtns">
+      <button class="btn btn-secondary" id="cropCancel">Cancelar</button>
+      <button class="btn btn-primary" id="cropConfirm">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ DEFAULT STATE ============ */
+const DEFAULT_STATE = {
+  title:"CRESCIMENTO EM VENDAS",
+  banner:"2º TRIMESTRE",
+  year:"2026",
+  fontTitle:"'Baloo 2',sans-serif",
+  fontNum:"'Caveat',cursive",
+  bgImage:null,
+  bgOpacity:65,
+  ranks:[
+    {label:"1º", name:"Alexsandra", percent:"49", color:"#f0a500", colorLight:"#ffdb8a", image:null, crown:true},
+    {label:"2º", name:"Larissa", percent:"18", color:"#e91e63", colorLight:"#ffb3d1", image:null, crown:false},
+    {label:"3º", name:"Poliana", percent:"15", color:"#2196c9", colorLight:"#9adfff", image:null, crown:false}
+  ]
+};
+let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+
+/* ============ INDEXEDDB ============ */
+let db;
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open("ranking-poster-db",1);
+    req.onupgradeneeded = e=>{
+      e.target.result.createObjectStore("state");
+    };
+    req.onsuccess = e=>{ db = e.target.result; resolve(db); };
+    req.onerror = e=> reject(e);
+  });
+}
+function saveState(){
+  if(!db) return;
+  const tx = db.transaction("state","readwrite");
+  tx.objectStore("state").put(JSON.stringify(state),"current");
+}
+function loadState(){
+  return new Promise(resolve=>{
+    if(!db) return resolve(null);
+    const tx = db.transaction("state","readonly");
+    const req = tx.objectStore("state").get("current");
+    req.onsuccess = ()=> resolve(req.result ? JSON.parse(req.result) : null);
+    req.onerror = ()=> resolve(null);
+  });
+}
+
+/* ============ RENDER ============ */
+const ranksContainer = document.getElementById("ranksContainer");
+const rankSections = document.getElementById("rankSections");
+
+function render(){
+  // main texts
+  document.querySelector('[data-key="title"]').textContent = state.title;
+  document.querySelector('[data-key="banner"]').textContent = state.banner;
+  document.querySelector('[data-key="year"]').textContent = state.year;
+  document.querySelector('.mainTitle').style.fontFamily = state.fontTitle;
+  document.querySelector('.banner').style.fontFamily = state.fontTitle;
+  document.querySelector('.yearPill').style.fontFamily = state.fontTitle;
+  document.getElementById("fontTitle").value = state.fontTitle;
+  document.getElementById("fontNum").value = state.fontNum;
+
+  // background image layer
+  const bgLayer = document.getElementById("bgImageLayer");
+  const bgOpacityField = document.getElementById("bgOpacityField");
+  const bgRemoveBtn = document.getElementById("bgRemoveBtn");
+  if(state.bgImage){
+    bgLayer.style.backgroundImage = `url(${state.bgImage})`;
+    bgLayer.style.opacity = (state.bgOpacity/100).toString();
+    bgOpacityField.style.display = "";
+    bgRemoveBtn.style.display = "";
+  } else {
+    bgLayer.style.backgroundImage = "none";
+    bgOpacityField.style.display = "none";
+    bgRemoveBtn.style.display = "none";
+  }
+  document.getElementById("bgOpacitySlider").value = state.bgOpacity;
+  document.getElementById("bgOpacityVal").textContent = state.bgOpacity + "%";
+
+  ranksContainer.innerHTML = "";
+  rankSections.innerHTML = "";
+
+  state.ranks.forEach((r, idx)=>{
+    // ---- poster row ----
+    const row = document.createElement("div");
+    row.className = "rankRow";
+    row.style.setProperty("--rk-color", r.color);
+    row.style.setProperty("--rk-light", r.colorLight);
+    row.style.setProperty("--mc-dark", r.color);
+    row.style.setProperty("--mc-light", r.colorLight);
+
+    row.innerHTML = `
+      <div class="medal">
+        ${r.crown ? '<div class="crownWrap"><div class="crownPeak left"></div><div class="crownPeak mid"></div><div class="crownPeak right"></div><div class="crownBand"></div><div class="crownGem g1"></div><div class="crownGem g2"></div><div class="crownGem g3"></div></div>' : ''}
+        <div class="circle">${r.label}</div>
+        <div class="ribbonTails">
+          <div class="tailWrap l"><div class="tailBody"></div><div class="tailPoint"></div></div>
+          <div class="tailWrap r"><div class="tailBody"></div><div class="tailPoint"></div></div>
+        </div>
+      </div>
+      <div class="photoFrame" data-idx="${idx}">
+        ${r.image ? `<img src="${r.image}">` : `<div class="placeholder">Clique para<br>enviar foto</div>`}
+      </div>
+      <div class="infoBar">
+        <div class="starBadgeWrap">
+          <div class="sparkleOutline sparkle"><div class="sq a"></div><div class="sq b"></div></div>
+          <div class="sparkleFill sparkle"><div class="sq a" style="background:${r.color}"></div><div class="sq b" style="background:${r.color}"></div></div>
+        </div>
+        <div class="name" contenteditable="true" data-idx="${idx}" data-field="name" style="font-family:${state.fontTitle}">${r.name}</div>
+        <div class="percentBox">
+          <span class="num" contenteditable="true" data-idx="${idx}" data-field="percent" style="font-family:${state.fontNum}">${r.percent}</span>
+          <span class="sign">%</span>
+        </div>
+      </div>
+    `;
+    ranksContainer.appendChild(row);
+
+    // ---- sidebar controls ----
+    const block = document.createElement("div");
+    block.className = "rank-block";
+    block.style.setProperty("--rk-color", r.color);
+    block.innerHTML = `
+      <h3><span class="dot"></span> ${r.label} lugar</h3>
+      <div class="row2">
+        <div class="field">
+          <label>Nome</label>
+          <input type="text" data-idx="${idx}" data-field="name" value="${r.name}">
+        </div>
+        <div class="field">
+          <label>%</label>
+          <input type="text" data-idx="${idx}" data-field="percent" value="${r.percent}">
+        </div>
+      </div>
+      <div class="row2" style="align-items:flex-end;margin-bottom:10px;">
+        <div class="field" style="margin-bottom:0;flex:1;">
+          <button class="upload-btn" data-idx="${idx}">📷 Enviar / trocar foto</button>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Cor</label>
+          <input type="color" data-idx="${idx}" data-field="color" value="${r.color}">
+        </div>
+      </div>
+    `;
+    rankSections.appendChild(block);
+  });
+
+  attachEvents();
+  saveState();
+}
+
+/* ============ EVENTS ============ */
+let currentUploadIdx = null;
+
+function attachEvents(){
+  // contenteditable on poster
+  document.querySelectorAll('.titleBlock [contenteditable]').forEach(el=>{
+    el.oninput = ()=>{ state[el.dataset.key] = el.textContent; saveState(); syncSidebarSimple(); };
+  });
+  document.querySelectorAll('.name[contenteditable], .num[contenteditable]').forEach(el=>{
+    el.oninput = ()=>{
+      state.ranks[el.dataset.idx][el.dataset.field] = el.textContent;
+      saveState();
+      syncSidebarRank(el.dataset.idx);
+    };
+  });
+
+  // sidebar inputs
+  rankSections.querySelectorAll('input[type=text]').forEach(inp=>{
+    inp.oninput = ()=>{
+      state.ranks[inp.dataset.idx][inp.dataset.field] = inp.value;
+      render();
+      focusFix();
+    };
+  });
+  rankSections.querySelectorAll('input[type=color]').forEach(inp=>{
+    inp.oninput = ()=>{
+      const r = state.ranks[inp.dataset.idx];
+      r.color = inp.value;
+      r.colorLight = lighten(inp.value, 0.55);
+      render();
+    };
+  });
+  rankSections.querySelectorAll('.upload-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      currentUploadIdx = btn.dataset.idx;
+      document.getElementById("fileInputHidden").click();
+    };
+  });
+
+  // photo frames on poster itself
+  document.querySelectorAll('.photoFrame').forEach(pf=>{
+    pf.onclick = ()=>{
+      currentUploadIdx = pf.dataset.idx;
+      document.getElementById("fileInputHidden").click();
+    };
+  });
+}
+
+function syncSidebarSimple(){ /* main text inputs are select-based, nothing else to sync */ }
+function syncSidebarRank(idx){
+  const block = rankSections.children[idx];
+  const nameInp = block.querySelector('[data-field="name"]');
+  const pctInp = block.querySelector('[data-field="percent"]');
+  nameInp.value = state.ranks[idx].name;
+  pctInp.value = state.ranks[idx].percent;
+}
+function focusFix(){} // placeholder if needed later
+
+function lighten(hex, amt){
+  const c = hex.replace('#','');
+  const num = parseInt(c,16);
+  let r = (num>>16)+Math.round((255-(num>>16))*amt);
+  let g = ((num>>8)&0xff)+Math.round((255-((num>>8)&0xff))*amt);
+  let b = (num&0xff)+Math.round((255-(num&0xff))*amt);
+  r=Math.min(255,r); g=Math.min(255,g); b=Math.min(255,b);
+  return "#"+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+
+document.getElementById("fontTitle").onchange = e=>{ state.fontTitle = e.target.value; render(); };
+document.getElementById("fontNum").onchange = e=>{ state.fontNum = e.target.value; render(); };
+
+/* ============ BACKGROUND IMAGE ============ */
+document.getElementById("bgUploadBtn").onclick = ()=>{
+  document.getElementById("bgFileInputHidden").click();
+};
+document.getElementById("bgFileInputHidden").onchange = (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const img = new Image();
+    img.onload = ()=>{
+      // downscale large images to keep the file/export light
+      const MAX = 1400;
+      let w = img.width, h = img.height;
+      if(w > MAX || h > MAX){
+        const s = Math.min(MAX/w, MAX/h);
+        w = Math.round(w*s); h = Math.round(h*s);
+      }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      state.bgImage = c.toDataURL("image/jpeg", 0.88);
+      render();
+      saveState();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+};
+document.getElementById("bgOpacitySlider").oninput = e=>{
+  state.bgOpacity = parseInt(e.target.value, 10);
+  document.getElementById("bgOpacityVal").textContent = state.bgOpacity + "%";
+  document.getElementById("bgImageLayer").style.opacity = (state.bgOpacity/100).toString();
+  saveState();
+};
+document.getElementById("bgRemoveBtn").onclick = ()=>{
+  state.bgImage = null;
+  render();
+  saveState();
+};
+
+document.getElementById("resetBtn").onclick = ()=>{
+  if(confirm("Restaurar o modelo original? Isso vai apagar suas edições e fotos.")){
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    render();
+  }
+};
+
+/* ============ EXPORT PNG ============ */
+document.getElementById("exportBtn").onclick = ()=>{
+  const btn = document.getElementById("exportBtn");
+  btn.textContent = "Gerando...";
+  // capture at full, unscaled resolution regardless of the responsive
+  // on-screen zoom applied for small screens
+  const prevTransform = posterWrap.style.transform;
+  posterWrap.style.transform = "none";
+  html2canvas(document.getElementById("poster"), {scale:3, useCORS:true, backgroundColor:null}).then(canvas=>{
+    posterWrap.style.transform = prevTransform;
+    const link = document.createElement("a");
+    link.download = "ranking-vendas.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    btn.textContent = "⬇️ Gerar imagem PNG";
+  }).catch(()=>{
+    posterWrap.style.transform = prevTransform;
+    btn.textContent = "⬇️ Gerar imagem PNG";
+  });
+};
+
+/* ============ CROP MODAL ============ */
+const fileInput = document.getElementById("fileInputHidden");
+const cropModal = document.getElementById("cropModal");
+const cropCanvas = document.getElementById("cropCanvas");
+const ctx = cropCanvas.getContext("2d");
+const VW = cropCanvas.width, VH = cropCanvas.height;
+
+let img = new Image();
+let baseScale = 1, zoom = 1, offX = 0, offY = 0;
+let dragging = false, lastX=0, lastY=0;
+let bright=100, contrast=100, sat=100;
+
+fileInput.onchange = ()=>{
+  const file = fileInput.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    img = new Image();
+    img.onload = ()=>{
+      baseScale = Math.max(VW/img.width, VH/img.height);
+      zoom = 1;
+      offX = (VW - img.width*baseScale)/2;
+      offY = (VH - img.height*baseScale)/2;
+      bright=100; contrast=100; sat=100;
+      document.getElementById("zoomSlider").value = 1;
+      document.getElementById("brightSlider").value = 100;
+      document.getElementById("contrastSlider").value = 100;
+      document.getElementById("satSlider").value = 100;
+      document.getElementById("zoomVal").textContent = "1.0x";
+      document.getElementById("brightVal").textContent = "100%";
+      document.getElementById("contrastVal").textContent = "100%";
+      document.getElementById("satVal").textContent = "100%";
+      cropModal.classList.add("open");
+      drawCrop();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  fileInput.value = "";
+};
+
+function clampOffsets(){
+  const s = baseScale*zoom;
+  const dw = img.width*s, dh = img.height*s;
+  offX = Math.min(0, Math.max(VW-dw, offX));
+  offY = Math.min(0, Math.max(VH-dh, offY));
+}
+
+function drawCrop(){
+  clampOffsets();
+  ctx.save();
+  ctx.filter = `brightness(${bright}%) contrast(${contrast}%) saturate(${sat}%)`;
+  ctx.clearRect(0,0,VW,VH);
+  const s = baseScale*zoom;
+  ctx.drawImage(img, offX, offY, img.width*s, img.height*s);
+  ctx.restore();
+}
+
+cropCanvas.onpointerdown = e=>{
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  cropCanvas.setPointerCapture(e.pointerId);
+  cropCanvas.style.cursor = "grabbing";
+};
+cropCanvas.onpointermove = e=>{
+  if(!dragging) return;
+  offX += (e.clientX - lastX);
+  offY += (e.clientY - lastY);
+  lastX = e.clientX; lastY = e.clientY;
+  drawCrop();
+};
+cropCanvas.onpointerup = e=>{ dragging=false; cropCanvas.style.cursor="grab"; };
+cropCanvas.onpointerleave = ()=>{ dragging=false; };
+
+document.getElementById("zoomSlider").oninput = e=>{
+  zoom = parseFloat(e.target.value);
+  document.getElementById("zoomVal").textContent = zoom.toFixed(1)+"x";
+  drawCrop();
+};
+document.getElementById("brightSlider").oninput = e=>{
+  bright = e.target.value; document.getElementById("brightVal").textContent = bright+"%"; drawCrop();
+};
+document.getElementById("contrastSlider").oninput = e=>{
+  contrast = e.target.value; document.getElementById("contrastVal").textContent = contrast+"%"; drawCrop();
+};
+document.getElementById("satSlider").oninput = e=>{
+  sat = e.target.value; document.getElementById("satVal").textContent = sat+"%"; drawCrop();
+};
+
+document.getElementById("cropCancel").onclick = ()=>{ cropModal.classList.remove("open"); };
+
+document.getElementById("cropConfirm").onclick = ()=>{
+  // render at higher resolution for export quality
+  const OUT_W = 480, OUT_H = Math.round(OUT_W*VH/VW);
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = OUT_W; outCanvas.height = OUT_H;
+  const octx = outCanvas.getContext("2d");
+  const factor = OUT_W/VW;
+  const s = baseScale*zoom*factor;
+  octx.filter = `brightness(${bright}%) contrast(${contrast}%) saturate(${sat}%)`;
+  octx.drawImage(img, offX*factor, offY*factor, img.width*s, img.height*s);
+  const dataURL = outCanvas.toDataURL("image/jpeg", 0.92);
+  state.ranks[currentUploadIdx].image = dataURL;
+  cropModal.classList.remove("open");
+  render();
+};
+
+/* ============ RESPONSIVE POSTER SCALING ============ */
+/* The poster stays a fixed 600x850 box in the DOM (so the export always
+   captures full resolution). On small screens we visually shrink it with
+   a CSS transform, and collapse the wrapper's layout size to match so it
+   doesn't leave blank space. The transform is removed right before the
+   PNG export and restored right after, so html2canvas always captures
+   the poster at its real, unscaled size. */
+const posterWrap = document.getElementById("posterWrap");
+const posterScaleOuter = document.getElementById("posterScaleOuter");
+const POSTER_W = 600, POSTER_H = 850;
+
+function applyResponsiveScale(){
+  const available = posterScaleOuter.parentElement.clientWidth - 8;
+  const scale = Math.min(1, available / POSTER_W);
+  posterWrap.style.transform = `scale(${scale})`;
+  posterWrap.style.transformOrigin = "top center";
+  posterScaleOuter.style.width = (POSTER_W*scale) + "px";
+  posterScaleOuter.style.height = (POSTER_H*scale) + "px";
+}
+window.addEventListener("resize", applyResponsiveScale);
+
+/* ============ INIT ============ */
+(async function init(){
+  await openDB();
+  const saved = await loadState();
+  if(saved) state = saved;
+  render();
+  applyResponsiveScale();
+})();
+</script>
+</body>
+</html>
